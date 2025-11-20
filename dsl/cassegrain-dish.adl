@@ -1,0 +1,176 @@
+antenna cassegrain_dish {
+    parameters {
+        frequency = 5760 MHz      # 5cm band
+        lambda = c / frequency
+        
+        # Main reflector
+        main_diameter = 2.0 m
+        main_focal = 0.8 m
+        main_f_over_d = 0.4
+        
+        # Sub-reflector (hyperbolic)
+        sub_diameter = 0.4 m
+        sub_position = 0.5 m      # Distance from main vertex
+        eccentricity = 1.2        # Hyperbola eccentricity
+        
+        # Effective focal point behind main reflector
+        cassegrain_focal = 0.2 m  # Behind main vertex
+    }
+    
+    surfaces {
+        # Main parabolic reflector
+        parabolic_reflector main_dish {
+            diameter: main_diameter
+            focal_length: main_focal
+            
+            # Central hole for feed access
+            center_hole {
+                enabled: true
+                diameter: 25 cm
+            }
+            
+            construction: solid
+            material: aluminum
+            thickness: 2.0 mm
+            
+            radial_segments: 36
+            concentric_rings: 18
+            
+            vertex_position: (0, 0, 3.0 m)
+            orientation: vertical
+            azimuth: 0 deg
+            elevation: 45 deg
+            
+            rim {
+                enabled: true
+                width: 5 cm
+                depth: 3 cm
+                construction: solid
+            }
+        }
+        
+        # Hyperbolic sub-reflector
+        hyperbolic_reflector sub_dish {
+            diameter: sub_diameter
+            eccentricity: eccentricity
+            
+            # Hyperbola geometry
+            focal_distance: main_focal - sub_position
+            vertex_distance: sub_position
+            
+            construction: solid
+            material: aluminum
+            thickness: 1.5 mm
+            
+            radial_segments: 24
+            concentric_rings: 8
+            
+            # Positioned on axis in front of main dish
+            vertex_position: (0, sub_position, 3.0 m)
+            orientation: vertical
+            azimuth: 180 deg       # Faces toward main dish
+            elevation: 45 deg
+            
+            # Support structure (minimal blockage)
+            support {
+                type: tripod        # or quadpod, spider
+                legs: 3
+                leg_width: 1 cm
+                leg_thickness: 2 mm
+                material: carbon_fiber
+                conducting: false
+            }
+        }
+    }
+    
+    geometry {
+        # Feed horn at Cassegrain focus (behind main reflector)
+        horn feed {
+            type: pyramidal       # or conical, corrugated
+            aperture: (8 cm, 6 cm)  # Rectangular aperture
+            length: 15 cm
+            throat: (2 cm, 1.5 cm)
+            
+            # Position at Cassegrain focal point
+            position: (0, -cassegrain_focal, 3.0 m)
+            orientation: +y       # Aims toward sub-reflector
+            
+            # Simplified as wire frame for NEC
+            segments: 12
+        }
+        
+        # Waveguide feed (simplified)
+        wire feed_waveguide {
+            from: (0, -cassegrain_focal - 0.5 m, 3.0 m)
+            to: (0, -cassegrain_focal, 3.0 m)
+            diameter: 5 cm
+            material: copper
+        }
+    }
+    
+    feedsystem {
+        feedpoint {
+            element: feed.throat
+            impedance: 50 ohms
+        }
+        
+        feedline {
+            type: waveguide
+            standard: WR-159      # For 5.7 GHz
+            length: 1.5 m
+            material: copper
+            
+            # Or flexible waveguide
+            # flexible: true
+            # bend_radius: 20 cm
+        }
+    }
+    
+    environment {
+        ground {
+            type: average_ground
+        }
+        
+        mounting {
+            type: az_el_mount
+            tower_height: 3.0 m
+            tower_diameter: 20 cm
+        }
+    }
+    
+    analysis {
+        frequencies {
+            center: frequency
+            span: 200 MHz
+            points: 41
+        }
+        
+        outputs {
+            impedance: true
+            gain: true
+            aperture_efficiency: true
+            spillover_loss: true
+            blockage_loss: true
+            sub_reflector_illumination: true
+            main_reflector_illumination: true
+            system_efficiency: true
+            beamwidth: true
+            sidelobes: true
+            cross_polarization: true
+            patterns: [azimuth, elevation, 3d]
+        }
+        
+        pattern_resolution {
+            azimuth: 0.5 deg
+            elevation: 0.5 deg
+        }
+        
+        # Cassegrain-specific analysis
+        cassegrain_analysis {
+            magnification_factor: true
+            effective_f_over_d: true
+            sub_reflector_blockage: true
+            support_blockage: true
+        }
+    }
+}

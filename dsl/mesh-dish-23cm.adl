@@ -1,0 +1,131 @@
+antenna mesh_dish_23cm {
+    parameters {
+        frequency = 1296 MHz      # 23cm band
+        lambda = c / frequency
+        dish_diameter = 1.8 m
+        f_over_d = 0.42
+        focal_length = f_over_d * dish_diameter
+        
+        # Feed helix parameters
+        helix_diam = 0.32 * lambda
+        helix_pitch = 0.24 * lambda
+        helix_turns = 9
+    }
+    
+    surfaces {
+        parabolic_reflector main_dish {
+            diameter: dish_diameter
+            focal_length: focal_length
+            
+            construction: mesh
+            mesh {
+                type: hex_wire
+                wire_diameter: 2.0 mm
+                spacing: lambda / 12    # Tight mesh for 23cm
+                pattern: radial_spiral
+                
+                quality {
+                    max_spacing: lambda / 10
+                    uniformity: high
+                    edge_reinforcement: true
+                }
+            }
+            
+            radial_segments: 24
+            concentric_rings: 14
+            
+            vertex_position: (0, 0, 2.0 m)
+            orientation: vertical
+            azimuth: 0 deg
+            elevation: 30 deg
+            
+            rim {
+                enabled: true
+                width: 4 cm
+                depth: 2 cm
+                construction: solid
+            }
+            
+            support {
+                struts: 4
+                strut_diameter: 20 mm
+                strut_material: aluminum
+                conducting: false
+            }
+        }
+    }
+    
+    geometry {
+        # Feed helix at focal point
+        helix feed {
+            turns: helix_turns
+            diameter: helix_diam
+            pitch: helix_pitch
+            wire_diameter: 2.5 mm
+            sense: right_hand
+            
+            # Position at focal point, aimed at dish
+            start_position: (0, focal_length, 2.0 m)
+            axis_orientation: -y      # Pointing back toward dish
+# Taper for better illumination
+            taper: conical
+            start_diameter: helix_diam
+            end_diameter: helix_diam * 1.15
+        }
+        
+        # Cavity backing for the helix (optional, improves pattern)
+        wire cavity_rim {
+            type: circle
+            center: (0, focal_length + helix_pitch/2, 2.0 m)
+            radius: helix_diam * 0.7
+            diameter: 2.0 mm
+            segments: 32
+        }
+    }
+    
+    feedsystem {
+        feedpoint {
+            element: feed.start
+            impedance: 50 ohms
+        }
+        
+        feedline {
+            type: coaxial
+            cable: LMR-400
+            length: focal_length + 1.0 m  # From focal point to back
+            velocity_factor: 0.85
+        }
+    }
+    
+    environment {
+        ground {
+            type: none    # Elevated dish
+        }
+    }
+    
+    analysis {
+        frequencies {
+            center: frequency
+            span: 50 MHz
+            points: 21
+        }
+        
+        outputs {
+            impedance: true
+            swr: true
+            gain: true
+            aperture_efficiency: true
+            spillover_loss: true
+            illumination_taper: true
+            axial_ratio: true
+            beamwidth: true
+            sidelobes: true
+            patterns: [azimuth, elevation, 3d]
+        }
+        
+        pattern_resolution {
+            azimuth: 2 deg
+            elevation: 2 deg
+        }
+    }
+}

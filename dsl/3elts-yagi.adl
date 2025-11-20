@@ -1,0 +1,89 @@
+antenna three_element_yagi {
+    parameters {
+        frequency = 144.5 MHz     # 2m band
+        boom_length = 2.5 m
+        wire_diameter = 6 mm
+        height = 10 m
+        
+        # Computed
+        lambda = c / frequency
+        reflector_len = 0.51 * lambda
+        driven_len = 0.47 * lambda
+        director_len = 0.44 * lambda
+        spacing = boom_length / 2
+    }
+    
+    geometry {
+        # Reflector
+        wire reflector {
+            from: (-reflector_len/2, 0, height)
+            to: (reflector_len/2, 0, height)
+            diameter: wire_diameter
+        }
+        
+        # Driven element
+        wire driven {
+            from: (-driven_len/2, spacing, height)
+            to: (driven_len/2, spacing, height)
+            diameter: wire_diameter
+        }
+        
+        # Director
+        wire director {
+            from: (-director_len/2, boom_length, height)
+            to: (director_len/2, boom_length, height)
+            diameter: wire_diameter
+        }
+        
+        # Boom (structural only, not radiating)
+        wire boom {
+            from: (0, 0, height)
+            to: (0, boom_length, height)
+            diameter: 25 mm
+            material: aluminum
+            conducting: false
+        }
+    }
+    
+    feedsystem {
+        feedpoint {
+            element: driven.center
+            impedance: 50 ohms
+        }
+        
+        transformer {
+            type: current_balun
+            ratio: 1:1
+            model: coaxial_choke
+            turns: 6
+        }
+        
+        feedline {
+            type: coaxial
+            cable: LMR-400
+            length: 15 m
+        }
+    }
+    
+    environment {
+        ground {
+            type: average_ground
+        }
+    }
+    
+    analysis {
+        frequencies {
+            start: 144 MHz
+            stop: 146 MHz
+            step: 0.25 MHz
+        }
+        
+        outputs {
+            impedance: true
+            swr: true
+            gain: true
+            front_to_back: true
+            patterns: [azimuth, elevation]
+        }
+    }
+}

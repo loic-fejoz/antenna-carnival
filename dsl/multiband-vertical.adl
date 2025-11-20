@@ -1,0 +1,164 @@
+antenna multiband_vertical {
+    parameters {
+        # Primary frequency
+        frequency = 7.1 MHz       # 40m band
+        lambda = c / frequency
+        
+        # Vertical element
+        vertical_height = lambda / 4
+        base_diameter = 50 mm     # Tapered aluminum tube
+        tip_diameter = 25 mm
+        
+        # Ground plane
+        gp_diameter = lambda / 2
+    }
+    
+    geometry {
+        # Tapered vertical element
+        wire vertical {
+            from: (0, 0, 0)
+            to: (0, 0, vertical_height)
+            diameter: base_diameter
+            
+            # Taper specification
+            taper: linear
+            end_diameter: tip_diameter
+            
+            # Or stepped taper (telescoping tubes)
+            # taper: stepped
+            # sections: [
+            #     {length: 3m, diameter: 50mm},
+            #     {length: 3m, diameter: 40mm},
+            #     {length: 4.3m, diameter: 25mm}
+            # ]
+        }
+        
+        # Loading coil for multi-band operation (optional)
+        # coil loading_coil {
+        #     position: (0, 0, vertical_height * 0.7)
+        #     inductance: 15 uH
+        #     Q_factor: 200
+        #     wire_diameter: 3.0 mm
+        #     coil_diameter: 8 cm
+        #     turns: 12
+        # }
+    }
+    
+    surfaces {
+        ground_plane gp {
+            shape: circular
+            diameter: gp_diameter
+            
+            # Perforated for drainage and weight reduction
+            construction: perforated
+            perforation {
+                hole_diameter: 15 mm
+                hole_spacing: 25 mm
+                pattern: hexagonal
+                # Results in ~50% open area
+            }
+            
+            material: aluminum
+            thickness: 2.0 mm
+            
+            position: (0, 0, 0)
+            orientation: horizontal
+            
+            radial_segments: 48
+            concentric_rings: 16
+            
+            # Raised center for connector
+            center_elevation {
+                enabled: true
+                height: 5 cm
+                diameter: 20 cm
+            }
+            
+            # Drainage slope (optional)
+            slope {
+                enabled: true
+                angle: 2 deg
+                direction: outward   # Slopes down from center
+            }
+        }
+        
+        # Alternative: Buried radial wire ground system
+        # ground_plane gp_radials {
+        #     shape: circular
+        #     diameter: gp_diameter
+        #     
+        #     construction: radial_wires
+        #     radial_wires {
+        #         count: 60
+        #         length: lambda / 4
+        #         wire_diameter: 2.5 mm
+        #         wire_gauge: 12 AWG
+        #         buried_depth: 15 cm
+        #         material: copper
+        #     }
+        #     
+        #     position: (0, 0, 0)
+        # }
+    }
+    
+    feedsystem {
+        feedpoint {
+            position: (0, 0, 0)    # Base of vertical
+            impedance: 50 ohms
+        }
+        
+        # Matching network at base
+        matching {
+            type: L_network
+            target_impedance: 50 ohms
+            frequency: frequency
+            components: [
+                {type: shunt_capacitor, value: auto},
+                {type: series_inductor, value: auto}
+            ]
+        }
+        
+        feedline {
+            type: coaxial
+            cable: RG-213
+            length: 25 m
+            velocity_factor: 0.66
+        }
+    }
+    
+    environment {
+        ground {
+            type: average_ground
+            conductivity: 0.005 S/m
+            permittivity: 13
+        }
+    }
+    
+    analysis {
+        frequencies {
+            # Analyze multiple bands
+            bands: [
+                {start: 7.0 MHz, stop: 7.3 MHz, step: 0.05 MHz},
+                {start: 10.1 MHz, stop: 10.15 MHz, step: 0.01 MHz},
+                {start: 14.0 MHz, stop: 14.35 MHz, step: 0.05 MHz}
+            ]
+        }
+        
+        outputs {
+            impedance: true
+            swr: true
+            gain: true
+            radiation_resistance: true
+            efficiency: true
+            bandwidth: true
+            patterns: [azimuth, elevation]
+            current_distribution: true
+        }
+        
+        # Ground loss analysis
+        ground_analysis {
+            radial_efficiency: true
+            ground_loss: true
+        }
+    }
+}

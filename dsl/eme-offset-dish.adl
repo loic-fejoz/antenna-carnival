@@ -1,0 +1,152 @@
+antenna eme_offset_dish {
+    parameters {
+        frequency = 1296 MHz      # 23cm EME
+        lambda = c / frequency
+        
+        # Offset dish geometry
+        parent_diameter = 3.0 m
+        parent_focal = 1.2 m
+        offset_height = 0.8 m
+        aperture_diam = 2.4 m
+        
+        # Calculate focal point position
+        f_over_d = parent_focal / parent_diameter
+    }
+    
+    surfaces {
+        parabolic_reflector offset_dish {
+            # Offset dish cuts from larger paraboloid
+            parent_diameter: parent_diameter
+            focal_length: parent_focal
+            offset_height: offset_height
+            aperture_diameter: aperture_diam
+            
+            construction: solid
+            material: aluminum
+            thickness: 2.0 mm
+            
+            # Fine segmentation for accuracy
+            radial_segments: 32
+            concentric_rings: 20
+            
+            vertex_position: (0, 0, 2.5 m)
+            orientation: vertical
+            azimuth: 180 deg      # Rear-facing
+            elevation: 25 deg
+            
+            # Structural rim
+            rim {
+                enabled: true
+                width: 8 cm
+                depth: 5 cm
+                construction: solid
+            }
+            
+            # Heavy-duty support structure
+            support {
+                struts: 6
+                strut_diameter: 40 mm
+                strut_material: aluminum
+                strut_profile: box    # box, round, I_beam
+                conducting: false
+            }
+        }
+    }
+    
+    geometry {
+        # Feed horn (simplified as short helix for this example)
+        # In practice, might use corrugated horn
+        helix feed_horn {
+            turns: 6
+            diameter: 0.35 * lambda
+            pitch: 0.26 * lambda
+            wire_diameter: 3.0 mm
+            sense: right_hand
+            
+            # Calculate feed position based on offset geometry
+            # Feed aims at dish center from focal point
+            start_position: (0, parent_focal, 2.5 m + offset_height)
+            axis_orientation: -y
+        }
+        
+        # Feed support arm (non-radiating)
+        wire feed_arm {
+            from: (0, 0, 2.5 m)
+            to: (0, parent_focal, 2.5 m + offset_height)
+            diameter: 25 mm
+            material: fiberglass
+            conducting: false
+        }
+    }
+    
+    feedsystem {
+        feedpoint {
+            element: feed_horn.start
+            impedance: 50 ohms
+        }
+        
+        # Low-loss feedline critical for EME
+        feedline {
+            type: coaxial
+            cable: LMR-600        # Very low loss
+            length: parent_focal + 2.0 m
+            velocity_factor: 0.87
+        }
+        
+        # Optional preamp at feed
+        preamplifier {
+            gain: 20 dB
+            noise_figure: 0.4 dB
+            location: feed_point
+        }
+    }
+    
+    environment {
+        ground {
+            type: average_ground
+        }
+        
+        # Tower/mounting structure
+        mounting {
+            type: az_el_mount     # Azimuth-elevation mount
+            tower_height: 2.5 m
+            tower_diameter: 15 cm
+            tower_material: steel
+            conducting: true
+        }
+    }
+    
+    analysis {
+        frequencies {
+            center: frequency
+            span: 20 MHz
+            points: 41
+        }
+        
+        outputs {
+            impedance: true
+            swr: true
+            gain: true
+            aperture_efficiency: true
+            spillover_loss: true
+            blockage_loss: true   # From feed support
+            g_over_t: true        # G/T ratio for EME
+            system_noise_temp: true
+            beamwidth: true
+            first_sidelobe: true
+            patterns: [azimuth, elevation, 3d]
+        }
+        
+        pattern_resolution {
+            azimuth: 1 deg
+            elevation: 1 deg
+        }
+        
+        # EME-specific analysis
+        moon_tracking {
+            enabled: true
+            declination_range: -28..28 deg
+            tracking_accuracy: 0.5 deg
+        }
+    }
+}

@@ -1,0 +1,154 @@
+antenna helical_multiband {
+    parameters {
+        frequency = 435 MHz       # 70cm band
+        lambda = c / frequency
+        helix_diam = 0.33 * lambda
+        helix_pitch = 0.23 * lambda
+        turns = 12
+        gp_size = lambda * 0.75
+    }
+    
+    geometry {
+        helix main {
+            turns: turns
+            diameter: helix_diam
+            pitch: helix_pitch
+            wire_diameter: 3.5 mm
+            sense: right_hand
+            start_position: (0, 0, 1.0 cm)
+            axis_orientation: vertical
+        }
+        
+        wire feed_stub {
+            from: (0, 0, 0)
+            to: (helix_diam/2, 0, 1.0 cm)
+            diameter: 3.5 mm
+        }
+    }
+    
+    surfaces {
+        # Choose one ground plane configuration:
+        
+        # Option 1: Solid circular (best performance)
+        ground_plane gp_circular {
+            shape: circular
+            diameter: gp_size
+            construction: solid
+            material: copper
+            thickness: 1.5 mm
+            position: (0, 0, 0)
+            radial_segments: 32
+            concentric_rings: 10
+        }
+        
+        # Option 2: Square with rounded corners (easier to fabricate)
+        # ground_plane gp_square {
+        #     shape: square
+        #     dimensions: (gp_size, gp_size)
+        #     corner_rounding: 5 cm
+        #     construction: solid
+        #     material: aluminum
+        #     thickness: 2.0 mm
+        #     position: (0, 0, 0)
+        #     x_segments: 24
+        #     y_segments: 24
+        # }
+        
+        # Option 3: Octagonal (compromise between circular and square)
+        # ground_plane gp_octagon {
+        #     shape: octagonal
+        #     inscribed_diameter: gp_size
+        #     construction: solid
+        #     material: brass
+        #     thickness: 1.0 mm
+        #     position: (0, 0, 0)
+        #     radial_segments: 32
+        #     concentric_rings: 8
+        # }
+        
+        # Option 4: Hexagonal (easier layout for mesh)
+        # ground_plane gp_hex {
+        #     shape: hexagonal
+        #     inscribed_diameter: gp_size
+        #     construction: mesh
+        #     mesh {
+        #         wire_diameter: 2.0 mm
+        #         spacing: lambda / 15
+        #         pattern: hexagonal
+        #     }
+        #     position: (0, 0, 0)
+        #     radial_segments: 24
+        #     concentric_rings: 8
+        # }
+        
+        # Option 5: Mesh circular (lightweight)
+        # ground_plane gp_mesh {
+        #     shape: circular
+        #     diameter: gp_size
+        #     construction: mesh
+        #     mesh {
+        #         wire_diameter: 2.5 mm
+        #         spacing: 2 cm
+        #         pattern: radial_spiral
+        #         quality {
+        #             edge_reinforcement: true
+        #             uniformity: high
+        #         }
+        #     }
+        #     position: (0, 0, 0)
+        #     radial_segments: 36
+        #     concentric_rings: 12
+        # }
+        
+        # Option 6: Square with folded edges (increased bandwidth)
+        # ground_plane gp_folded {
+        #     shape: square
+        #     dimensions: (gp_size, gp_size)
+        #     construction: solid
+        #     material: aluminum
+        #     thickness: 1.5 mm
+        #     position: (0, 0, 0)
+        #     edge: folded_down
+        #     edge_height: 5 cm
+        #     x_segments: 20
+        #     y_segments: 20
+        # }
+    }
+    
+    feedsystem {
+        feedpoint {
+            position: (0, 0, 0)
+            impedance: 50 ohms
+        }
+        
+        feedline {
+            type: coaxial
+            cable: RG-58
+            length: 10 m
+            velocity_factor: 0.66
+        }
+    }
+    
+    environment {
+        ground {
+            type: none    # Ground plane provides reflection
+        }
+    }
+    
+    analysis {
+        frequencies {
+            start: 420 MHz
+            stop: 450 MHz
+            step: 2 MHz
+        }
+        
+        outputs {
+            impedance: true
+            swr: true
+            gain: true
+            axial_ratio: true
+            circular_polarization: true
+            patterns: [azimuth, elevation]
+        }
+    }
+}
