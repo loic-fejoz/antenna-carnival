@@ -146,6 +146,25 @@ f_dense = np.linspace(freq_low, freq_up, 1001)
 S11_fit = data.scalar.grid.model_S(1, 1, f_dense)
 S21_fit = data.scalar.grid.model_S(2, 1, f_dense)
 
+# --- Compute Mean S21 in QO-100 Uplink Range (2400.05 - 2409.50 MHz) ---
+uplink_low = 2400.05e6
+uplink_high = 2409.50e6
+
+# 1. Using the fitted S21 values (denser grid)
+uplink_mask_fit = (f_dense >= uplink_low) & (f_dense <= uplink_high)
+S21_db_fit = 20 * np.log10(np.abs(S21_fit))
+mean_S21_db_fit = np.mean(S21_db_fit[uplink_mask_fit])
+print(f"Mean S21 (fitted) in QO-100 uplink range [{uplink_low/1e6:.2f} - {uplink_high/1e6:.2f} MHz]: {mean_S21_db_fit:.3f} dB")
+
+# 2. Using the raw simulation points
+uplink_mask_raw = (freq_raw >= uplink_low) & (freq_raw <= uplink_high)
+S21_db_raw = 20 * np.log10(np.abs(S21_raw))
+if np.any(uplink_mask_raw):
+    mean_S21_db_raw = np.mean(S21_db_raw[uplink_mask_raw])
+    print(f"Mean S21 (raw) in QO-100 uplink range [{uplink_low/1e6:.2f} - {uplink_high/1e6:.2f} MHz]: {mean_S21_db_raw:.3f} dB")
+else:
+    print(f"No raw simulation points found in QO-100 uplink range [{uplink_low/1e6:.2f} - {uplink_high/1e6:.2f} MHz]")
+
 # Plot S-parameters and save to PNG
 plt.figure(figsize=(10, 6.5))
 plt.plot(f_dense / 1e9, 20 * np.log10(np.abs(S11_fit)), 'r-', linewidth=2, label='$S_{11}$ (Return Loss) - Fit')
