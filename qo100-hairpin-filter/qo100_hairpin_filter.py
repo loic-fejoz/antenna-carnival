@@ -30,11 +30,11 @@ pcb = em.geo.PCBNew(th, unit=mm, material=mat)
 w0 = pcb.calc.z0(50)
 w = pcb.calc.z0(70)
 
-s_hairpin = 3.0                 # Spacing inside the hairpin U-shape (mm)
-g1 = 0.8                        # Coupling gap between resonators (mm)
-g0 = 0.5                        # Input/output coupling gap to feed line (mm)
-L_leg = 16.8                    # Leg length of each hairpin resonator (mm)
-L_feed_couple = 12.0            # Coupling length of the feed line (mm)
+s_hairpin = 3.6                 # Spacing inside the hairpin U-shape (mm)
+g1 = 0.99                        # Coupling gap between resonators (mm)
+g0 = 0.7777777                        # Input/output coupling gap to feed line (mm)
+L_leg = 16.9                    # Leg length of each hairpin resonator (mm)
+L_feed_couple = 13.0            # Coupling length of the feed line (mm)
 
 d = s_hairpin + w               # Leg-to-leg center spacing of a hairpin
 S = d + w + g1                  # Resonator center-to-center spacing
@@ -87,9 +87,11 @@ p1 = pcb.modal_port(pcb['p1'], width_multiplier=5, height=4 * th)
 p2 = pcb.modal_port(pcb['p2'], width_multiplier=5, height=4 * th)
 
 # --- Solver settings ---------------------------------------------------------
-# Sweep from 2.0 GHz to 2.8 GHz (41 frequency points)
-model.mw.set_frequency_range(2.0e9, 2.8e9, 41)
-model.mw.set_resolution(0.3)    # Mesh density (fraction of wavelength)
+# Sweep from  low freq to upper freq (GHz) (41 frequency points)
+freq_low = 2.3e9
+freq_up  = 2.55e9
+model.mw.set_frequency_range(freq_low, freq_up, 41)
+model.mw.set_resolution(1.0/3.0)    # Mesh density (fraction of wavelength)
 
 # Commit layout to the simulation
 model.commit_geometry()
@@ -116,7 +118,8 @@ port1 = model.mw.bc.ModalPort(p1, 1, modetype='TEM')
 port2 = model.mw.bc.ModalPort(p2, 2, modetype='TEM')
 
 print("Running frequency sweep solver...")
-data = model.mw.run_sweep(parallel=True, n_workers=1, frequency_groups=8)
+data = model.mw.run_sweep(parallel=False, n_workers=1, frequency_groups=8)
+model.save()
 
 # --- Post-Processing & Plotting ---------------------------------------------
 print("Processing simulation results...")
@@ -125,7 +128,7 @@ S11_raw = data.scalar.grid.S(1, 1)
 S21_raw = data.scalar.grid.S(2, 1)
 
 # Perform Vector Fitting for smooth curve plotting
-f_dense = np.linspace(2.0e9, 2.8e9, 1001)
+f_dense = np.linspace(freq_low, freq_up, 1001)
 S11_fit = data.scalar.grid.model_S(1, 1, f_dense)
 S21_fit = data.scalar.grid.model_S(2, 1, f_dense)
 
@@ -141,8 +144,9 @@ plt.xlabel('Frequency (GHz)', fontsize=12)
 plt.ylabel('Magnitude (dB)', fontsize=12)
 plt.grid(True, which='both', linestyle='--', alpha=0.7)
 plt.ylim(-45, 5)
-plt.xlim(2.0, 2.8)
-plt.axvline(2.4, color='green', linestyle=':', label='QO-100 Uplink (2.4 GHz)')
+plt.xlim(freq_low / 1e9, freq_up / 1e9)
+plt.axvline(2.40005, color='green', linestyle=':', label='QO-100 Uplink (2400.05 MHz low NB)')
+plt.axvline(2.40950, color='green', linestyle=':', label='Q0-100 Uplink (2409.50 MHz high WB)')
 plt.legend(loc='lower left', fontsize=10)
 plt.tight_layout()
 
@@ -162,7 +166,7 @@ model.display.add_object(diel, opacity=0.2)
 model.display.add_object(stripline, opacity=0.8)
 
 # Add Ez field cut-plane in the middle of the dielectric substrate
-model.display.animate().add_field(field.cutplane(0.05 * mm, z=-0.5 * th).scalar('Ez', 'real'), symmetrize=True)
+#model.display.animate().add_field(field.cutplane(0.05 * mm, z=-0.5 * th * mm).scalar('Ez', 'real'), symmetrize=True)
 
-print("Opening 3D interactive field visualization...")
-model.display.show()
+#print("Opening 3D interactive field visualization...")
+#model.display.show()
