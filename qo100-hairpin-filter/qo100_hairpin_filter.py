@@ -5,10 +5,22 @@
 # filter on Rogers RO4350B substrate for the QO-100 geostationary satellite
 # S-band uplink (~2.4 GHz).
 # -----------------------------------------------------------------------------
-
+import argparse
 import emerge as em
 import numpy as np
 import matplotlib.pyplot as plt
+
+# --- Command Line Arguments --------------------------------------------------
+parser = argparse.ArgumentParser(description='Simulate QO-100 S-band hairpin bandpass filter.')
+parser.add_argument('-i', '--interactive', action='store_true', help='Display interactive views')
+parser.add_argument('-f', '--force', action='store_true', help='Force recomputation (not leveraging cache)')
+parser.add_argument('-p', '--parallel', action='store_true', help='Use parallel solver')
+parser.add_argument('-n', '--n-workers', type=int, default=1, metavar='N', help='Number of workers for parallel solver')
+args = parser.parse_args()
+
+parallel_solver = args.parallel
+if args.n_workers == 1:
+    parallel_solver = False
 
 # --- Units and basic constants -----------------------------------------------
 mm = 0.001                      # meters per millimeter
@@ -97,8 +109,9 @@ model.mw.set_resolution(1.0/3.0)    # Mesh density (fraction of wavelength)
 model.commit_geometry()
 
 # --- Visual Inspection of Geometry -----------------------------------------
-print("Opening geometry preview window. Please close the viewer window to proceed to meshing...")
-model.view()
+if args.interactive:
+    print("Opening geometry preview window. Please close the viewer window to proceed to meshing...")
+    model.view()
 
 # --- Meshing Settings -------------------------------------------------------
 # Refine mesh size on paths and port faces
@@ -110,15 +123,16 @@ print("Generating 3D mesh...")
 model.generate_mesh()
 
 # --- Visual Inspection of Mesh ----------------------------------------------
-print("Opening mesh preview window. Please close the viewer window to proceed to solver...")
-model.view(plot_mesh=True)
+if args.interactive:
+    print("Opening mesh preview window. Please close the viewer window to proceed to solver...")
+    model.view(plot_mesh=True)
 
 # --- Boundary Conditions -----------------------------------------------------
 port1 = model.mw.bc.ModalPort(p1, 1, modetype='TEM')
 port2 = model.mw.bc.ModalPort(p2, 2, modetype='TEM')
 
 print("Running frequency sweep solver...")
-data = model.mw.run_sweep(parallel=False, n_workers=1, frequency_groups=8)
+data = model.mw.run_sweep(parallel=parallel_solver, n_workers=args.n_workers, frequency_groups=8)
 model.save()
 
 # --- Post-Processing & Plotting ---------------------------------------------
@@ -168,5 +182,6 @@ model.display.add_object(stripline, opacity=0.8)
 # Add Ez field cut-plane in the middle of the dielectric substrate
 #model.display.animate().add_field(field.cutplane(0.05 * mm, z=-0.5 * th * mm).scalar('Ez', 'real'), symmetrize=True)
 
-#print("Opening 3D interactive field visualization...")
-#model.display.show()
+if args.interactive:
+    print("Opening 3D interactive field visualization...")
+    model.display.show()
